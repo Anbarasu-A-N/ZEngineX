@@ -358,15 +358,14 @@ fn place_gpus(granted: &Granted, fp: &Footprint, ram_room: u64) -> Vec<DevicePla
         devs[di].layers.push(l);
         devs[di].used += b;
     }
-    let unit = fp.expert_unit_bytes();
-    if unit > 0 {
-        let mut left = fp.n_layers * fp.n_experts;
-        for d in devs.iter_mut() {
-            let slots = (((d.budget - d.used) / unit) as usize).min(left);
-            d.expert_slots = slots;
-            d.used += slots as u64 * unit;
-            left -= slots;
-        }
+    let unit = fp.expert_unit_bytes(); // 0 for dense models: no expert slots
+    let mut left = fp.n_layers * fp.n_experts;
+    for d in devs.iter_mut() {
+        let free = d.budget.saturating_sub(d.used);
+        let slots = free.checked_div(unit).map_or(0, |s| s as usize).min(left);
+        d.expert_slots = slots;
+        d.used += slots as u64 * unit;
+        left -= slots;
     }
     devs.retain(|d| d.output_head || !d.layers.is_empty() || d.expert_slots > 0);
     devs

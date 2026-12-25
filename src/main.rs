@@ -58,7 +58,7 @@ impl Args {
                 "-n" => "n".to_string(),
                 "-t" => "threads".to_string(),
                 "-h" => "help".to_string(),
-                x if x.starts_with("--") => x[2..].to_string(),
+                x if x.starts_with("--") => x.trim_start_matches('-').to_string(),
                 _ => {
                     a.pos.push(s);
                     continue;
@@ -121,7 +121,7 @@ impl Args {
     fn resources(&self) -> Result<Resources> {
         let gib = |v: Option<f64>| -> Result<Option<u64>> {
             match v {
-                Some(g) if !(g > 0.0) => bail!("memory limits must be positive"),
+                Some(g) if g.is_nan() || g <= 0.0 => bail!("memory limits must be positive"),
                 Some(g) => Ok(Some((g * GIB as f64) as u64)),
                 None => Ok(None),
             }

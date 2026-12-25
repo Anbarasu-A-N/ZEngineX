@@ -7,7 +7,7 @@
 //! NumPy oracle in tools/zxref.py.
 use crate::bail;
 use crate::error::{Error, Result};
-use crate::experts::{rank_by_usage, read_usage, ExpertMat, LayerExperts, StatsSnapshot, StreamStore};
+use crate::experts::{rank_by_usage, read_usage, ExpertMat, LayerExperts, StatsSnapshot, StreamConfig, StreamStore};
 use crate::ffi;
 use crate::gguf::{type_name, Gguf};
 use crate::gpu::{GMat, Gpu, GpuJob};
@@ -411,10 +411,12 @@ impl Model {
                     path,
                     all_experts,
                     cfg.n_experts,
-                    *cache_bytes,
-                    *pin_bytes,
-                    *io_threads,
-                    opts.usage_file.clone(),
+                    StreamConfig {
+                        cache_bytes: *cache_bytes,
+                        pin_bytes: *pin_bytes,
+                        io_threads: *io_threads,
+                        usage_path: opts.usage_file.clone(),
+                    },
                     &on_gpu,
                 )?),
                 *prefetch,

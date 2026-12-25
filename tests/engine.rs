@@ -188,7 +188,7 @@ fn usage_history_pins_hot_experts() {
         model.save_usage().unwrap();
     }
     let text = std::fs::read_to_string(&usage).unwrap();
-    assert!(text.lines().filter(|l| !l.starts_with('#')).count() > 0);
+    assert!(text.lines().any(|l| !l.starts_with('#')));
     let pinned = ExpertPlacement::Streamed { cache_bytes: 1 << 30, pin_bytes: 1 << 30, io_threads: 2, prefetch: false };
     let model = load("tiny_moe_f32.gguf", pinned, Some(usage));
     assert!(model.expert_stats().unwrap().pinned_experts > 0);

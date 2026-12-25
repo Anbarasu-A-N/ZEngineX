@@ -160,17 +160,29 @@ fn read_expert(file: &File, le: &LayerExperts, e: usize) -> std::io::Result<Expe
     Ok(ExpertBuf { gate: rd(&le.gate)?, up: rd(&le.up)?, down: rd(&le.down)? })
 }
 
+/// How a [`StreamStore`] may use memory and storage.
+#[derive(Debug, Clone)]
+pub struct StreamConfig {
+    /// Hard byte budget of the RAM cache.
+    pub cache_bytes: u64,
+    /// Part of the budget that may hold experts pinned from usage history.
+    pub pin_bytes: u64,
+    /// Parallel storage reads.
+    pub io_threads: usize,
+    /// Where routing usage is persisted.
+    pub usage_path: Option<PathBuf>,
+}
+
 impl StreamStore {
+    /// `exclude`: experts held elsewhere (a GPU), never pinned here.
     pub fn open(
         model_path: &Path,
         layers: Vec<LayerExperts>,
         n_experts: usize,
-        cache_bytes: u64,
-        pin_bytes: u64,
-        io_threads: usize,
-        usage_path: Option<PathBuf>,
+        cfg: StreamConfig,
         exclude: &HashSet<(usize, usize)>,
     ) -> Result<StreamStore> {
+        let StreamConfig { cache_bytes, pin_bytes, io_threads, usage_path } = cfg;
         let file = Arc::new(File::open(model_path)?);
         let layers = Arc::new(layers);
         let n_layers = layers.len();
