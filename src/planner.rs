@@ -441,8 +441,10 @@ pub fn plan(hw: &HwInfo, fp: &Footprint, req: &Request) -> Plan {
             }
             ExpertPlacement::Resident
         } else {
+            // One token's experts for every layer would avoid re-reading within a token, but the
+            // grant always wins: below that the cache still works, experts are just re-read.
             let floor = unit * (fp.n_layers * fp.n_experts_used.max(1)) as u64;
-            let available = room.saturating_sub(dense_ram + unified_experts).max(floor);
+            let available = room.saturating_sub(dense_ram + unified_experts);
             let cache = match req.expert_cache {
                 Some(c) if c > available => {
                     clamp_note(&mut notes, "expert cache", fmt_bytes(c), fmt_bytes(available));
@@ -769,6 +771,41 @@ mod tests {
             other => panic!("expected streaming, got {other:?}"),
         }
         assert!(p.dense_resident);
+    }
+
+    #[test]
+    fn plans_never_exceed_the_ram_grant() {
+        // Sweep machines x models x limits: whatever is planned to live in RAM (KV cache, dense
+        // weights when resident, expert cache, resident experts) fits the grant.
+        for (ram, cores) in [(4, 2), (8, 4), (16, 8), (32, 8), (64, 16)] {
+            for (dense_gib, expert_gib) in [(1, 0), (2, 20), (2, 85), (4, 200), (8, 400)] {
+                for limit in [None, Some(GIB), Some(3 * GIB)] {
+                    let mut fp = moe(dense_gib, expert_gib);
+                    if expert_gib == 0 {
+                        fp.n_experts = 0;
+                    }
+                    let req = match limit {
+                        Some(r) => custom(Limits { ram: Some(r), ..Default::default() }),
+                        None => Request::default(),
+                    };
+                    let p = plan(&hw(ram, cores), &fp, &req);
+                    let dense = if p.dense_resident { fp.dense_bytes } else { 0 };
+                    let cache = match p.experts {
+                        ExpertPlacement::Streamed { cache_bytes, .. } => cache_bytes,
+                        _ => 0,
+                    };
+                    let resident_experts = if p.experts == ExpertPlacement::Resident { fp.expert_bytes } else { 0 };
+                    let total = p.kv_bytes + dense + cache + resident_experts;
+                    assert!(
+                        total <= p.budget,
+                        "{ram} GiB / {cores} cores, model {dense_gib}+{expert_gib} GiB, limit {limit:?}: \
+                         plans {total} bytes in a {} byte grant\n{p:?}",
+                        p.budget
+                    );
+                    assert!(cache + p.kv_bytes <= p.budget, "expert cache alone exceeds the grant: {p:?}");
+                }
+            }
+        }
     }
 
     #[test]
