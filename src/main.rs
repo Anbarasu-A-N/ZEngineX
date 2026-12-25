@@ -215,7 +215,7 @@ fn cmd_inspect(a: &Args) -> Result<()> {
     for (k, v) in &g.meta {
         let shown = match v {
             gguf::Value::Array(_, items) => format!("[{} items]", items.len()),
-            gguf::Value::Str(s) if s.len() > 80 => format!("{:?}...", &s.chars().take(80).collect::<String>()),
+            gguf::Value::Str(s) if s.len() > 80 => format!("{:?}...", s.chars().take(80).collect::<String>()),
             other => format!("{other:?}"),
         };
         println!("  {k} = {shown}");
