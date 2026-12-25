@@ -1,0 +1,31 @@
+[package]
+name = "zenginex"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.74"
+license = "Apache-2.0"
+description = "ZEngineX: an adaptive Rust + C inference engine for running LLMs (dense and MoE) on the hardware you already own"
+readme = "README.md"
+
+[lib]
+name = "zenginex"
+path = "src/lib.rs"
+
+[[bin]]
+name = "zx"
+path = "src/main.rs"
+
+[dependencies]
+memmap2 = "0.9"
+
+[build-dependencies]
+cc = "1.0"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "unwind"
+
+[profile.test]
+opt-level = 2

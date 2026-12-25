@@ -1,0 +1,88 @@
+name: ci
+on: [push, pull_request]
+
+jobs:
+  kernels-and-oracle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install numpy
+      - name: C kernels vs NumPy oracle (native SIMD build)
+        run: python tests/py/test_kernels.py
+      - name: C kernels vs NumPy oracle (scalar build)
+        run: ZX_CFLAGS="-O2" python tests/py/test_kernels.py
+      - name: Kernel composition vs oracle on every fixture
+        run: python tests/py/test_forward_composition.py
+      - name: GPU kernels (emulated as C) vs oracle; OpenCL loader with no devices
+        run: python tests/py/test_gpu_kernels.py
+      - name: GPU host code end to end through the mock OpenCL driver
+        run: python tests/py/test_gpu_host.py
+      - name: Committed reference logits follow from the committed models
+        run: python tools/zxref.py verify tests/fixtures
+
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release
+      - run: cargo test --release
+      - run: cargo run --release -- info
+      - run: cargo run --release -- run tests/fixtures/tiny_moe_q8_0.gguf -p "hello world" -n 8 --temp 0 --mode stream
+
+  # The whole Rust suite with GPUs present: two mock devices running the real kernel source.
+  gpu-mock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build the mock OpenCL driver
+        run: cc -O2 -fPIC -shared tests/gpu_emu/mock_opencl.c csrc/zx_kernels.c -lm -lpthread -o "$RUNNER_TEMP/libmockcl.so"
+      - name: Tests with two GPUs (default mode must use them)
+        env: { ZX_OPENCL_LIB: "${{ runner.temp }}/libmockcl.so", ZX_MOCK_DEVICES: "2" }
+        run: |
+          cargo test --release
+          cargo run --release -- plan tests/fixtures/tiny_moe_q8_0.gguf
+          cargo run --release -- run tests/fixtures/tiny_dense_q4_0.gguf -p "hello world" -n 8 --temp 0
+          cargo run --release -- plan tests/fixtures/tiny_moe_q8_0.gguf --gpus 1 --max-threads 1 --max-io-threads 1
+      - name: A GPU that fails mid-run finishes on the CPU
+        env: { ZX_OPENCL_LIB: "${{ runner.temp }}/libmockcl.so", ZX_MOCK_FAIL_AFTER: "40" }
+        run: cargo test --release --test engine gpu_
+
+  # A real OpenCL implementation (PoCL, on the CPU) compiles and runs the kernel source.
+  gpu-pocl:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update && sudo apt-get install -y ocl-icd-libopencl1 pocl-opencl-icd && pip install numpy
+      - name: Kernels build with a real OpenCL compiler
+        env: { ZX_GPU_INCLUDE_CPU: "1" }
+        run: python tests/py/test_gpu_kernels.py
+      - name: Rust suite on the OpenCL device
+        env: { ZX_GPU_INCLUDE_CPU: "1" }
+        run: cargo test --release
+
+  portable-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: ZX_PORTABLE=1 cargo test --release
+
+  lint:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: clippy }
+      - run: cargo clippy --all-targets -- -D warnings

@@ -1,0 +1,156 @@
+{
+ "sequence": [
+  1,
+  280,
+  17,
+  288,
+  42,
+  255,
+  3,
+  271,
+  99,
+  290,
+  5,
+  260
+ ],
+ "models": [
+  {
+   "file": "tiny_dense_f32.gguf",
+   "logits": "tiny_dense_f32.logits.bin",
+   "positions": 12,
+   "vocab": 291,
+   "moe": false
+  },
+  {
+   "file": "tiny_dense_f16.gguf",
+   "logits": "tiny_dense_f16.logits.bin",
+   "positions": 12,
+   "vocab": 291,
+   "moe": false
+  },
+  {
+   "file": "tiny_dense_q8_0.gguf",
+   "logits": "tiny_dense_q8_0.logits.bin",
+   "positions": 12,
+   "vocab": 291,
+   "moe": false
+  },
+  {
+   "file": "tiny_dense_q4_0.gguf",
+   "logits": "tiny_dense_q4_0.logits.bin",
+   "positions": 12,
+   "vocab": 291,
+   "moe": false
+  },
+  {
+   "file": "tiny_moe_f32.gguf",
+   "logits": "tiny_moe_f32.logits.bin",
+   "positions": 12,
+   "vocab": 291,
+   "moe": true
+  },
+  {
+   "file": "tiny_moe_f16.gguf",
+   "logits": "tiny_moe_f16.logits.bin",
+   "positions": 12,
+   "vocab": 291,
+   "moe": true
+  },
+  {
+   "file": "tiny_moe_q8_0.gguf",
+   "logits": "tiny_moe_q8_0.logits.bin",
+   "positions": 12,
+   "vocab": 291,
+   "moe": true
+  },
+  {
+   "file": "tiny_moe_q4_0.gguf",
+   "logits": "tiny_moe_q4_0.logits.bin",
+   "positions": 12,
+   "vocab": 291,
+   "moe": true
+  }
+ ],
+ "tokenizer": [
+  {
+   "text": "hello world",
+   "ids": [
+    281,
+    261,
+    274,
+    278,
+    279,
+    280
+   ]
+  },
+  {
+   "text": "the and a",
+   "ids": [
+    259,
+    277,
+    261,
+    288,
+    285
+   ]
+  },
+  {
+   "text": "Hello, World!",
+   "ids": [
+    259,
+    75,
+    261,
+    274,
+    47,
+    259,
+    90,
+    279,
+    280,
+    36
+   ]
+  },
+  {
+   "text": "  spaced  out ",
+   "ids": [
+    259,
+    259,
+    259,
+    271,
+    115,
+    268,
+    102,
+    261,
+    266,
+    259,
+    259,
+    263,
+    120,
+    267,
+    259
+   ]
+  },
+  {
+   "text": "caf\u00e9 r\u00e9",
+   "ids": [
+    259,
+    102,
+    268,
+    105,
+    289,
+    259,
+    290
+   ]
+  },
+  {
+   "text": "\u65e5\u672c",
+   "ids": [
+    259,
+    233,
+    154,
+    168,
+    233,
+    159,
+    175
+   ]
+  }
+ ]
+}

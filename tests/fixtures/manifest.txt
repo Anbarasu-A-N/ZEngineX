@@ -1,0 +1,15 @@
+sequence 1 280 17 288 42 255 3 271 99 290 5 260
+model tiny_dense_f32.gguf tiny_dense_f32.logits.bin 12 291 0
+model tiny_dense_f16.gguf tiny_dense_f16.logits.bin 12 291 0
+model tiny_dense_q8_0.gguf tiny_dense_q8_0.logits.bin 12 291 0
+model tiny_dense_q4_0.gguf tiny_dense_q4_0.logits.bin 12 291 0
+model tiny_moe_f32.gguf tiny_moe_f32.logits.bin 12 291 1
+model tiny_moe_f16.gguf tiny_moe_f16.logits.bin 12 291 1
+model tiny_moe_q8_0.gguf tiny_moe_q8_0.logits.bin 12 291 1
+model tiny_moe_q4_0.gguf tiny_moe_q4_0.logits.bin 12 291 1
+tok 281,261,274,278,279,280	hello world
+tok 259,277,261,288,285	the and a
+tok 259,75,261,274,47,259,90,279,280,36	Hello, World!
+tok 259,259,259,271,115,268,102,261,266,259,259,263,120,267,259	  spaced  out 
+tok 259,102,268,105,289,259,290	café ré
+tok 259,233,154,168,233,159,175	日本

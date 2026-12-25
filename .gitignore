@@ -1,0 +1,4 @@
+/target
+*.zxusage
+__pycache__/
+/.zennox
